@@ -33,6 +33,6 @@ Before broad distribution test DMG installation on a separate Mac. Exercise onbo
        spctl --assess --type open --context context:primary-signature -v DockNest-1.0.4.dmg
        shasum -a 256 DockNest-1.0.4.dmg > SHA256SUMS.txt
 
-4. Confirm Apple accepted the submission and stapler validation passed. The v1.0.1 tag publishes ad-hoc packages directly. For later releases update the example version above. Pushing a later version tag creates an empty GitHub draft. Attach only the stapled DMG and its checksum. Keep the separately built ZIP private. Test a quarantined download on a clean Mac before publishing. Check the installed app with `spctl --assess --type execute -v /Applications/DockNest.app`, then test Add to Dock and Test Launcher.
+4. Confirm Apple accepted the submission and stapler validation passed. Only the v1.0.1 and v1.0.4 tags publish ad-hoc packages directly. For later releases update the example version above. Pushing a later version tag creates an empty GitHub draft. Attach only the stapled DMG and its checksum. Keep the separately built ZIP private. Test a quarantined download on a clean Mac before publishing. Check the installed app with `spctl --assess --type execute -v /Applications/DockNest.app`, then test Add to Dock and Test Launcher.
 
 The dynamically generated category apps are signed locally. Apple notarization covers the distributed package. A standard first-open confirmation may still appear.
