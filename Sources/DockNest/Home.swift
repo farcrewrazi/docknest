@@ -25,7 +25,7 @@ struct Home:View{
                 else if m.selection=="apps"{library}
                 else{overview}
                 Divider()
-                HStack{Image(systemName:"internaldrive");Text(m.status);Spacer();Button("Settings…"){m.settings=true}.keyboardShortcut(",")}.font(.callout).foregroundStyle(.secondary)
+                HStack{Image(systemName:"internaldrive");Text(m.status);Spacer();LoginSetting(automatic:true);Button("Settings…"){m.settings=true}.keyboardShortcut(",")}.font(.callout).foregroundStyle(.secondary)
             }.padding(24)
         }
         .frame(minWidth:820,minHeight:550)
@@ -42,7 +42,7 @@ struct Home:View{
         .problems(m)
     }
     @ViewBuilder func actions(_ g:Group)->some View{
-        Button("Edit Name and Icon…"){m.editing=g}
+        Button("Edit Category…"){m.editing=g}
         Button("Duplicate…"){m.duplicate(g)}
         Button("Show in Finder"){ws.activateFileViewerSelecting([m.store.folder(g)])}
         Divider()
@@ -51,7 +51,7 @@ struct Home:View{
     var overview:some View{
         VStack(alignment:.leading,spacing:18){
             Text("Your Dock").font(.largeTitle.bold())
-            Text("Drag apps into a category, then drag its folder next to Downloads.").foregroundStyle(.secondary)
+            Text("Drag apps into a category, then choose Add to Dock for an app shortcut or folder.").foregroundStyle(.secondary)
             ScrollView{
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:175),spacing:14)],spacing:14){
                     ForEach(m.config.groups){g in
@@ -59,7 +59,7 @@ struct Home:View{
                             Button{m.selection=g.id.uuidString}label:{
                                 VStack{Badge(group:g,size:84);Text(g.name).font(.headline);Text("\(g.apps.count) apps").foregroundStyle(.secondary)}
                             }.buttonStyle(.plain)
-                            Button("Add to Dock…"){m.guide=g}
+                            Button("Add to Dock…"){m.guide=g}.disabled(m.saving)
                         }.frame(maxWidth:.infinity,minHeight:190).background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)).acceptsApps(g,m).contextMenu{actions(g)}
                     }
                     Button{m.fresh()}label:{Label("New Category",systemImage:"plus").frame(maxWidth:.infinity,minHeight:188).overlay(RoundedRectangle(cornerRadius:18).strokeBorder(.secondary,style:StrokeStyle(dash:[5])))}.buttonStyle(.plain)
@@ -70,10 +70,10 @@ struct Home:View{
     func category(_ g:Group)->some View{
         VStack(alignment:.leading,spacing:16){
             HStack{
-                Badge(group:g,size:80).onDrag{NSItemProvider(object:m.store.folder(g) as NSURL)}
+                Button { m.guide=g } label: { Badge(group:g,size:80) }.buttonStyle(.plain).disabled(m.saving).help("Prepare animated Dock shortcut")
                 VStack(alignment:.leading){Text(g.name).font(.largeTitle.bold());Text("\(g.apps.count) apps").foregroundStyle(.secondary)}
                 Spacer()
-                Button("Add to Dock…"){m.guide=g}.primaryAction()
+                Button("Add to Dock…"){m.guide=g}.disabled(m.saving).primaryAction()
                 Menu("Manage"){actions(g)}.fixedSize()
             }
             HStack{TextField("Search this category",text:$search);Button("Add Apps…"){m.choose(g)}}
@@ -84,9 +84,9 @@ struct Home:View{
                     ForEach(filtered(g.apps)){a in
                         VStack{
                             Button{if a.available{ws.open(a.url)}else{m.problem="App unavailable. Reconnect its drive or use Repair in Settings."}}label:{
-                                VStack{Image(nsImage:ws.icon(forFile:a.path)).resizable().frame(width:64,height:64);Text(a.name).lineLimit(2)}
+                                VStack{Image(nsImage:appIcon(a.path)).resizable().frame(width:64,height:64);Text(a.name).lineLimit(2)}
                             }.buttonStyle(.plain)
-                            if !a.available{Text("Missing").foregroundStyle(.orange)}
+                            AvailabilityLabel(item:a)
                             Button("Remove"){var copy=g;copy.apps.removeAll{$0.id==a.id};m.update(copy)}.buttonStyle(.link).font(.caption).accessibilityLabel("Remove "+a.name)
                         }.help(a.path)
                     }
@@ -100,7 +100,7 @@ struct Home:View{
             HStack{Text("All Apps").font(.largeTitle.bold());Spacer();Button("Rescan"){m.scan()}}
             TextField("Find an app",text:$search)
             List(filtered(m.catalog),selection:$picked){a in
-                HStack{Image(nsImage:ws.icon(forFile:a.path)).resizable().frame(width:32,height:32);Text(a.name);Spacer();Text(a.path).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary).font(.caption)}
+                HStack{Image(nsImage:appIcon(a.path)).resizable().frame(width:32,height:32);Text(a.name);Spacer();Text(a.path).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary).font(.caption)}
                     .onDrag{NSItemProvider(object:a.url as NSURL)}
             }
             HStack{Text("Select multiple apps with ⌘ or ⇧.");Spacer()
@@ -116,5 +116,19 @@ extension View{
     @ViewBuilder func primaryAction()->some View{
         if #available(macOS 26,*){self.buttonStyle(.glassProminent)}
         else{self.buttonStyle(.borderedProminent)}
+    }
+}
+
+private struct AvailabilityLabel: View {
+    let item: Item
+    @State private var missing = false
+    var body: some View {
+        Text("Missing").foregroundStyle(.orange)
+            .frame(height:missing ? nil : 0).clipped().accessibilityHidden(!missing)
+            .task(id:item) {
+                let app = item
+                let available = await Task.detached(priority:.utility) { app.available }.value
+                if !Task.isCancelled { missing = !available }
+            }
     }
 }

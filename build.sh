@@ -7,7 +7,6 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 swift build --disable-sandbox -c release --arch arm64
 exe="$(swift build --disable-sandbox -c release --arch arm64 --show-bin-path)/DockNest"
-"$exe" --check
 stage=$(mktemp -d "$PWD/.build/stage.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/DockNest.app"
@@ -15,6 +14,8 @@ icons="$stage/DockNest.iconset"
 mkdir -p "$icons" "$app/Contents/"{MacOS,Resources}
 cp "$exe" "$app/Contents/MacOS/"
 cp Info.plist "$app/Contents/"
+swiftc -O -target arm64-apple-macos13.0 Launcher.swift Sources/DockNest/LauncherGrid.swift -o "$app/Contents/MacOS/CategoryLauncher"
+"$exe" --check "$app/Contents/MacOS/CategoryLauncher"
 for n in 16 32 128 256 512; do
  sips -z "$n" "$n" art.png --out "$icons/icon_${n}x${n}.png" >/dev/null
  sips -z "$((n*2))" "$((n*2))" art.png --out "$icons/icon_${n}x${n}@2x.png" >/dev/null

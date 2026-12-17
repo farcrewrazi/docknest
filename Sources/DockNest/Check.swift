@@ -8,11 +8,52 @@ func check() throws {
     var g=Group(name:"Work ✨",apps:[a,a])
     precondition((try? Config(groups:[g,g]).validate())==nil)
     precondition((try? Config(groups:[Group(name:"../test")]).validate())==nil)
-    var c=try s.save(Config(groups:[g]),old:Config())
+    let input = Config(groups:[g])
+    var result: Result<Config,Error>?
+    DispatchQueue.global(qos:.userInitiated).async {
+        let write = Result { try s.save(input,old:Config()) }
+        DispatchQueue.main.async { result = write }
+    }
+    let deadline = Date().addingTimeInterval(15)
+    while result == nil && Date() < deadline { RunLoop.main.run(until:Date().addingTimeInterval(0.02)) }
+    guard let result else { throw Failure("Background save timed out") }
+    var c = try result.get()
     precondition(c.groups[0].apps.count==1)
     let alias=s.folder(g).appendingPathComponent(a.name)
     let resolved=try URL(resolvingAliasFileAt:alias)
     guard resolved.path==a.path,s.owns(alias,g) else{throw Failure("Alias mismatch")}
+    precondition(g.preview === g.preview)
+    if CommandLine.arguments.count == 3 {
+        let shortcut = try s.export(g, executable:URL(fileURLWithPath:CommandLine.arguments[2]))
+        var animated = g
+        animated.motion = .ripple
+        let reused = try s.export(animated, executable:URL(fileURLWithPath:CommandLine.arguments[2]))
+        guard shortcut.resolvingSymlinksInPath().path == reused.resolvingSymlinksInPath().path else { throw Failure(shortcut.path + " vs " + reused.path) }
+        let icon = shortcut.appendingPathComponent("Contents/Resources/Category.icns")
+        guard NSImage(contentsOf:icon) != nil,Bundle(url:shortcut)?.executableURL != nil else { throw Failure("Invalid shortcut") }
+        let verify = Process()
+        verify.executableURL = URL(fileURLWithPath:"/usr/bin/codesign")
+        verify.arguments = ["--verify","--strict",shortcut.path]
+        try verify.run()
+        verify.waitUntilExit()
+        precondition(verify.terminationStatus == 0)
+    }
+    try fm.removeItem(at:alias)
+    var other = Group(name:"Other")
+    other.motion = .ripple
+    c = try s.save(Config(groups:[c.groups[0],other]),old:c)
+    precondition(!fm.fileExists(atPath:alias.path))
+    let legacy = try s.read(s.file)
+    precondition(legacy.groups[0].motion == nil && legacy.groups[1].motion == .ripple)
+    for effect in LaunchMotion.allCases {
+        var changed = legacy
+        changed.groups[0].motion = effect
+        c = try s.save(changed,old:c)
+        let loaded = try s.read(s.file)
+        precondition(loaded.groups[0].motion == effect && loaded.groups[1].motion == .ripple)
+    }
+    c = try s.save(Config(groups:[g]),old:c,repair:true)
+    precondition(fm.fileExists(atPath:alias.path))
     let extra=s.folder(g).appendingPathComponent("mine.txt")
     try Data("keep".utf8).write(to:extra)
     g.name="New"

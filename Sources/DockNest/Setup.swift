@@ -29,15 +29,56 @@ struct Welcome:View{
     }
 }
 struct Guide:View{
+    @State private var exporting = false
+    @State private var shortcut:URL?
+    @State private var native = false
+    private func createShortcut(){
+        guard !exporting && shortcut == nil else { return }
+        let executable = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/CategoryLauncher")
+        let storage = m.store
+        exporting = true
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result = Result { try storage.export(g,executable:executable) }
+            DispatchQueue.main.async {
+                exporting = false
+                do {
+                    let url = try result.get()
+                    shortcut = url
+
+                } catch { m.problem = error.localizedDescription }
+            }
+        }
+    }
     @ObservedObject var m:Library
     let g:Group
     var body:some View{
         VStack(spacing:18){
             Text("Add \(g.name) to the Dock").font(.title.bold())
-            Badge(group:g,size:108).onDrag{NSItemProvider(object:m.store.folder(g) as NSURL)}
-            Text("1. Drag the icon above to the folder side of the Dock near Trash. You can also drag the folder from Finder.\n\n2. Control-click the folder. Select Display as Folder to show your custom icon.\n\n3. Choose Grid, Fan or List. Click the folder to launch an app, even after quitting DockNest.").lineSpacing(3).fixedSize(horizontal:false,vertical:true)
-            HStack{Button("Show in Finder"){ws.activateFileViewerSelecting([m.store.folder(g)])};Spacer();Button("Done"){m.guide=nil}.keyboardShortcut(.defaultAction)}
-        }.padding(30).frame(width:455)
+            Text("Animated grid · " + (g.motion ?? .spring).rawValue).foregroundStyle(.secondary)
+            if let shortcut {
+                Badge(group:g,size:108)
+                    .onDrag { NSItemProvider(object:shortcut as NSURL) }
+                    .help("Drag " + shortcut.lastPathComponent + " between Dock apps")
+                Text(shortcut.lastPathComponent).font(.headline)
+                Text("Drag this icon between apps on the Finder side of the Dock divider. If you see a fan near Trash, that’s a separate folder pin.")
+                    .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
+                HStack {
+                    Button("Test Launcher") {
+                        if !ws.open(shortcut) { m.problem = "Could not open the launcher." }
+                    }
+                    Button("Show App in Finder") { ws.activateFileViewerSelecting([shortcut]) }.primaryAction()
+                }
+            } else if exporting {
+                ProgressView("Preparing animated shortcut…")
+            } else {
+                Button("Retry"){createShortcut()}
+            }
+            Divider()
+            DisclosureGroup("Native folder stack (no custom animation)",isExpanded:$native) {
+                Button("Show Folder in Finder"){ws.activateFileViewerSelecting([m.store.folder(g)])}.padding(.top,8)
+            }
+            Button("Done"){m.guide=nil}.keyboardShortcut(.defaultAction)
+        }.padding(30).frame(width:455).onAppear{createShortcut()}.problems(m)
     }
 }
 struct Preferences:View{
@@ -49,13 +90,14 @@ struct Preferences:View{
     var body:some View{
         VStack(alignment:.leading,spacing:18){
             Text("Settings").font(.title.bold())
+            LoginSetting()
             Picker("Appearance",selection:$appearance){ForEach(["System","Light","Dark"],id:\.self){Text($0)}}.pickerStyle(.segmented)
             Picker("Default icon",selection:$style){Text("Mosaic").tag("Mosaic");Text("Symbol").tag("Symbol")}.pickerStyle(.segmented)
             Divider()
             Text("Maintenance").font(.headline)
             HStack{
                 Button("Rescan Apps"){m.scan()}.disabled(m.scanning)
-                Button("Repair Aliases"){if m.commit(m.config.groups){m.status="Repair complete"}}
+                Button("Repair Aliases"){m.commit(m.config.groups,repair:true)}
                 Menu("Restore Backup"){
                     ForEach(m.store.history,id:\.self){u in
                         Button(Date(timeIntervalSince1970:Double(u.deletingPathExtension().lastPathComponent) ?? 0).formatted(date:.abbreviated,time:.standard)){restore=u}
@@ -71,7 +113,7 @@ struct Preferences:View{
             Button("Cancel",role:.cancel){}
         }message:{Text("Only generated aliases and folder icons will be removed. Remove the shortcuts from your Dock manually.")}
         .alert("Replace current categories?",isPresented:Binding(get:{restore != nil},set:{if !$0{restore=nil}}),presenting:restore){u in
-            Button("Restore"){do{if m.commit(try m.store.read(u).groups){m.selection="home"}}catch{m.problem=error.localizedDescription}}
+            Button("Restore"){do{if m.commit(try m.store.read(u).groups,repair:true){m.selection="home"}}catch{m.problem=error.localizedDescription}}
             Button("Cancel",role:.cancel){}
         }.problems(m)
     }

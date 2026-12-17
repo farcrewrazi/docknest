@@ -1,5 +1,6 @@
 import SwiftUI
 @main struct Nest:App{
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     init(){
         if CommandLine.arguments.contains("--check"){
             do{try check();exit(0)}catch{print(error);exit(1)}
@@ -11,4 +12,20 @@ import SwiftUI
         }
     }
     var body:some Scene{Window("DockNest",id:"main"){Home()}.defaultSize(width:980,height:680)}
+}
+
+class AppDelegate: NSObject, NSApplicationDelegate {
+    static var library: Library?
+    static var quitting = false
+    func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
+        guard Self.library?.saving == true else { return .terminateNow }
+        Self.quitting = true
+        return .terminateLater
+    }
+    static func finishQuit() {
+        if quitting {
+            quitting = false
+            NSApp.reply(toApplicationShouldTerminate:library?.problem == nil)
+        }
+    }
 }

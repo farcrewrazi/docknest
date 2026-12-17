@@ -36,11 +36,12 @@ struct Item: Codable, Identifiable, Hashable {
         return unique(apps).sorted{$0.name.localizedStandardCompare($1.name) == .orderedAscending}
     }
 }
-struct Group: Codable,Identifiable {
+struct Group: Codable,Identifiable, Equatable {
     var id=UUID(), created=Date()
     var name:String
     var style="Mosaic",symbol="folder.fill",color="#426AE9"
     var art:Data?
+    var motion: LaunchMotion?
     var apps=[Item]()
 }
 struct Config:Codable {
@@ -79,15 +80,17 @@ struct Store{
     var history:[URL]{
         ((try? fm.contentsOfDirectory(at:backups,includingPropertiesForKeys:nil)) ?? []).filter{$0.pathExtension=="json"}.sorted{$0.path>$1.path}
     }
-    func save(_ input:Config,old:Config)throws->Config{
+    func save(_ input:Config,old:Config,repair:Bool=false)throws->Config{
         var c=input
         try c.validate()
         for dir in [folders,backups]{
             try fm.createDirectory(at:dir,withIntermediateDirectories:true)
             guard try dir.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink != true else{throw Failure("Unexpected symbolic link.")}
         }
+        let previous = Dictionary(uniqueKeysWithValues:old.groups.map{($0.id,$0)})
         for i in c.groups.indices{
-            c.groups[i].apps=Item.unique(c.groups[i].apps.map{$0.resolved()})
+            if !repair && previous[c.groups[i].id] == c.groups[i] { continue }
+            c.groups[i].apps=Item.unique(repair ? c.groups[i].apps.map{$0.resolved()} : c.groups[i].apps)
             let g=c.groups[i],d=folder(g)
             if fm.fileExists(atPath:d.path) && !owns(d,g){throw Failure("Folder already exists. Choose another name for "+g.name)}
         }
@@ -96,14 +99,18 @@ struct Store{
             for u in history.dropFirst(5){try? fm.removeItem(at:u)}
         }
         for g in c.groups{
+            let before = previous[g.id]
+            if !repair && before == g { continue }
             let d=folder(g)
             if let p=old.groups.first(where:{$0.id==g.id}),p.name != g.name,owns(folder(p),p){
                 try fm.moveItem(at:folder(p),to:d)
             }
-            if !fm.fileExists(atPath:d.path){
+            let created = !fm.fileExists(atPath:d.path)
+            if created {
                 try fm.createDirectory(at:d,withIntermediateDirectories:false);try mark(d,g)
             }
-            try reconcile(g,d)
+            if created || repair || before?.apps != g.apps { try reconcile(g,d) }
+            if !created && !repair && before?.artwork == g.artwork { continue }
             guard ws.setIcon(g.image,forFile:d.path,options:[]) else{throw Failure("Could not set the icon for "+g.name)}
         }
         try JSONEncoder().encode(c).write(to:file,options:.atomic)
