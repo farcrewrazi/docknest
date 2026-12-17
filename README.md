@@ -11,7 +11,7 @@ Requires **Apple silicon (M1 or newer)** and **macOS 13 Ventura or later**. Each
 ## Install
 
 1. Open the DMG, drag **DockNest** into **Applications**, then eject the disk image. If you downloaded the ZIP, unzip it and move the app to **Applications**.
-2. Open DockNest from **Applications**. Version 1.0.0 and local ad-hoc builds lack Apple notarization, so macOS may block them. Only proceed if you trust the download. See [Apple’s guide to opening apps from unknown developers](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+2. Open DockNest from **Applications**. Versions 1.0.0, 1.0.1 and local ad-hoc builds lack Apple notarization, so macOS may block them. Only proceed if you trust the download. See [Apple’s guide to opening apps from unknown developers](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 3. Pick starter categories and click **Create Selected**, or choose **Start Empty**.
 
 DockNest requests permission to open at login on first launch from a local copy. To change this, go to **Settings → Open DockNest at login**.

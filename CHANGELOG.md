@@ -3,7 +3,7 @@
 - Switched DMG packaging to APFS and added strict verification and shortcut tests on a temporary installation from each mounted image.
 - Fixed “Cannot sign shortcut” when the installed launcher carries Finder metadata. Existing pins and categories need no migration.
 - Added an installed-launcher regression test and included codesign diagnostics in export errors.
-- Sign the embedded launcher before the app. Version tags now prepare a draft for independently notarized downloads.
+- Sign the embedded launcher before the app. Future tags after v1.0.1 prepare a draft for independently notarized downloads.
 
 # DockNest 1.0.0
 
