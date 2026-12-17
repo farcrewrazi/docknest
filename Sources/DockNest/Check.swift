@@ -24,7 +24,17 @@ func check() throws {
     guard resolved.path==a.path,s.owns(alias,g) else{throw Failure("Alias mismatch")}
     precondition(g.preview === g.preview)
     if CommandLine.arguments.count == 3 {
-        let shortcut = try s.export(g, executable:URL(fileURLWithPath:CommandLine.arguments[2]))
+        // Reproduce Finder metadata observed on the installed 1.0.0 DMG helper.
+        let source = root.appendingPathComponent("InstalledLauncher")
+        try fm.copyItem(at: URL(fileURLWithPath: CommandLine.arguments[2]), to: source)
+        var finderInfo = [UInt8](repeating: 0, count: 32)
+        for i in 10...13 { finderInfo[i] = 0xff }
+        guard setxattr(source.path, "com.apple.FinderInfo", finderInfo, finderInfo.count, 0, 0) == 0
+        else { throw Failure("Cannot prepare FinderInfo fixture") }
+        let shortcut = try s.export(g, executable: source)
+        guard fm.isExecutableFile(atPath: shortcut.appendingPathComponent("Contents/MacOS/CategoryLauncher").path),
+              getxattr(source.path, "com.apple.FinderInfo", nil, 0, 0, 0) == 32
+        else { throw Failure("Launcher permissions or original metadata changed") }
         var animated = g
         animated.motion = .ripple
         let reused = try s.export(animated, executable:URL(fileURLWithPath:CommandLine.arguments[2]))

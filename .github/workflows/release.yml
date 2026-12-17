@@ -1,4 +1,4 @@
-name: Publish DockNest
+name: Prepare DockNest release
 on:
   push:
     tags: ['v*.*.*']
@@ -20,11 +20,10 @@ jobs:
           cd dist
           base="DockNest-${GITHUB_REF_NAME#v}"
           unzip -t "$base.zip"
-          shasum -a 256 "$base.dmg" "$base.zip" > SHA256SUMS.txt
-      - name: Publish downloads
+          hdiutil verify "$base.dmg"
+      - name: Create draft for notarized downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "DockNest ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md \
-            dist/*.dmg dist/*.zip dist/SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+            --title "DockNest ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md

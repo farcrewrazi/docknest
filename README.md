@@ -2,7 +2,7 @@
 
 Group related apps behind one icon in your Mac’s Dock. Click **Agents**, for example, to open a grid of your AI tools. You choose what to pin. DockNest leaves your existing Dock items and original apps in place.
 
-**[Download DockNest 1.0.0 for Mac (DMG)](https://github.com/farcrewrazi/docknest/releases/download/v1.0.0/DockNest-1.0.0.dmg)** · [ZIP, checksums and release notes](https://github.com/farcrewrazi/docknest/releases/tag/v1.0.0)
+**[Download the latest published release for Mac](https://github.com/farcrewrazi/docknest/releases/latest)**
 
 Requires **Apple silicon (M1 or newer)** and **macOS 13 Ventura or later**. Each Mac has its own library. No account, sync or background helper.
 
@@ -11,7 +11,7 @@ Requires **Apple silicon (M1 or newer)** and **macOS 13 Ventura or later**. Each
 ## Install
 
 1. Open the DMG, drag **DockNest** into **Applications**, then eject the disk image. If you downloaded the ZIP, unzip it and move the app to **Applications**.
-2. Open DockNest from **Applications**. This build is ad-hoc signed and has no Apple notarization, so macOS may block it. Only proceed if you trust the download. See [Apple’s guide to opening apps from unknown developers](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+2. Open DockNest from **Applications**. Version 1.0.0 and local ad-hoc builds lack Apple notarization, so macOS may block them. Only proceed if you trust the download. See [Apple’s guide to opening apps from unknown developers](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 3. Pick starter categories and click **Create Selected**, or choose **Start Empty**.
 
 DockNest requests permission to open at login on first launch from a local copy. To change this, go to **Settings → Open DockNest at login**.
@@ -37,6 +37,8 @@ Open **Manage → Edit Category** to change its name, icon or animation.
 
 ## Troubleshooting
 
+- **“Cannot sign shortcut” on 1.0.0.** Quit DockNest, replace the app in Applications with 1.0.1 or later, reopen your category and choose **Add to Dock** again. Keep your library and existing pins.
+
 - **An app is missing.** Reconnect external drives, then choose **Settings → Repair Aliases**. If you have multiple copies of an app, add your preferred copy again using **Add Apps**.
 - **A shortcut opens a fan instead of the animated grid.** Remove the folder pin and drag the exported app between Dock apps.
 - **You deleted a category by mistake.** **Settings → Restore Backup** replaces your entire library with one of the last five saved configurations. Pin any restored folders again.
@@ -51,4 +53,4 @@ In Finder, press ⇧⌘G and enter `~/Library/Application Support/DockNest`. Che
 
 Run `./build.sh` on an Apple silicon Mac to build and test the app and create the DMG and ZIP in `dist/`. See [build requirements](BUILD.md) and [version history](CHANGELOG.md).
 
-Launch was tested on macOS 26.6.2. Installation from a mounted DMG, launching from pinned items after quitting DockNest, older macOS versions and a second Mac still need testing. [Report an issue](https://github.com/farcrewrazi/docknest/issues) with your macOS version and the steps to reproduce it.
+Launch was tested on macOS 26.6.2. Version 1.0.1 passed signature and shortcut tests on a temporary copy from the mounted DMG. Finder installation, launching from pinned items after quitting DockNest, older macOS versions and a second Mac still need testing. [Report an issue](https://github.com/farcrewrazi/docknest/issues) with your macOS version and the steps to reproduce it.

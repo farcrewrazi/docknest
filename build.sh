@@ -2,6 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/cache"
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+if [[ -n "${NOTARY_PROFILE:-}" && "${SIGN_ID:-}" != "Developer ID Application: "* ]]; then
+ echo "Set SIGN_ID to a Developer ID Application identity before notarizing." >&2
+ exit 1
+fi
 out="${1:-$PWD/dist}"
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
@@ -34,19 +39,22 @@ for n,tags in [(16,("icp4","ic11")),(32,("icp5","ic12")),(128,("ic07","ic13")),(
 Path(sys.argv[2]).write_bytes(chunk("icns",b"".join(parts)))
 PYICON
 rm -r "$icons"
-codesign --force --options runtime --sign "${SIGN_ID:--}" "$app"
-codesign --verify --strict --verbose "$app"
+sign=(--force --options runtime --sign "${SIGN_ID:--}")
+if [[ "${SIGN_ID:--}" != "-" ]]; then sign+=(--timestamp); fi
+codesign "${sign[@]}" "$app/Contents/MacOS/CategoryLauncher"
+codesign "${sign[@]}" "$app"
+codesign --verify --deep --strict --verbose "$app"
 ditto "$app" "$out/DockNest.app"
 ln -s /Applications "$stage/Applications"
-dmg="$out/DockNest-1.0.0.dmg"
-hdiutil makehybrid -hfs -hfs-volume-name DockNest -o "$stage.raw.dmg" "$stage"
-hdiutil convert "$stage.raw.dmg" -ov -format UDZO -o "$dmg"
-rm "$stage.raw.dmg"
+dmg="$out/DockNest-$version.dmg"
+# HFS hybrid images added FinderInfo to signed executables on installation.
+hdiutil create -ov -fs APFS -volname DockNest -srcfolder "$stage" -format UDZO "$dmg"
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
- codesign --sign "$SIGN_ID" "$dmg"
+ codesign --timestamp --sign "$SIGN_ID" "$dmg"
  xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait
  xcrun stapler staple "$dmg"
  xcrun stapler validate "$dmg"
 fi
 hdiutil verify "$dmg"
-ditto -ck --keepParent "$app" "$out/DockNest-1.0.0.zip"
+bash check-dmg.sh "$dmg"
+ditto -ck --keepParent "$app" "$out/DockNest-$version.zip"

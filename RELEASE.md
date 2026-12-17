@@ -1,9 +1,5 @@
-Group your apps in the macOS Dock. Pin an animated launcher between apps or a native folder stack beside Downloads. Your original apps stay in place.
+DockNest 1.0.1 fixes **Cannot sign shortcut** when creating an animated launcher after installing from a DMG. The launcher now exports even when Finder has added metadata to the installed app.
 
-**Requires Apple silicon and macOS 13 or later.** Download the **DMG**, open it and drag DockNest into Applications. The ZIP contains the same app. SHA256SUMS.txt lists checksums for both downloads.
+Requires Apple silicon and macOS 13 or later. Quit DockNest, open the DMG, drag DockNest to Applications and choose Replace. Eject the image and open DockNest from Applications. Select your existing category and try **Add to Dock** again. Your library and existing pins stay in place.
 
-**Before opening** — This build is ad-hoc signed and has no Apple notarization. macOS may block it. Only proceed if you trust the source. DockNest requests Open at Login on first launch. You can turn it off in Settings.
-
-[Setup instructions and screenshot](https://github.com/farcrewrazi/docknest#readme) · [Report an issue](https://github.com/farcrewrazi/docknest/issues)
-
-Testing so far covers launch on macOS 26.6.2 and automated alias and shortcut checks. Installation from a mounted DMG, live Dock pins after quitting, older macOS versions and a second Mac remain unverified.
+[Setup instructions](https://github.com/farcrewrazi/docknest#readme) · [Report an issue](https://github.com/farcrewrazi/docknest/issues)

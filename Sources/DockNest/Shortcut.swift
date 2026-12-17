@@ -11,7 +11,8 @@ extension Store {
         encoder.outputFormatting = .sortedKeys
         var hash = SHA256()
         hash.update(data: try encoder.encode(group.artwork))
-        hash.update(data: try Data(contentsOf: executable))
+        let launcher = try Data(contentsOf: executable)
+        hash.update(data: launcher)
         let revision = Data(hash.finalize()).base64EncodedString()
         for existing in try fm.contentsOfDirectory(at:parent,includingPropertiesForKeys:nil) {
             guard UUID(uuidString:existing.lastPathComponent) != nil else { continue }
@@ -37,7 +38,11 @@ extension Store {
             for name in ["MacOS","Resources"] {
                 try fm.createDirectory(at: contents.appendingPathComponent(name), withIntermediateDirectories: true)
             }
-            try fm.copyItem(at: executable, to: contents.appendingPathComponent("MacOS/CategoryLauncher"))
+            // Finder can add FinderInfo to a DMG install. Sign a fresh executable
+            // from the same bytes we hashed, leaving the installed bundle untouched.
+            let target = contents.appendingPathComponent("MacOS/CategoryLauncher")
+            try launcher.write(to: target, options: .withoutOverwriting)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
             let info = ["CFBundleIdentifier":"local.docknest.category."+directory.lastPathComponent,
                         "CFBundleName":group.name, "CFBundlePackageType":"APPL",
                         "CFBundleExecutable":"CategoryLauncher", "CFBundleIconFile":"Category.icns",
@@ -61,9 +66,13 @@ extension Store {
             let signer = Process()
             signer.executableURL = URL(fileURLWithPath:"/usr/bin/codesign")
             signer.arguments = ["--force","--sign","-",app.path]
+            let errors = Pipe()
+            signer.standardError = errors
             try signer.run()
+            let detail = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             signer.waitUntilExit()
-            guard signer.terminationStatus == 0 else { throw Failure("Cannot sign shortcut.") }
+            guard signer.terminationStatus == 0 else { throw Failure("Cannot sign shortcut (exit \(signer.terminationStatus)).\n\(detail)") }
             return app
         } catch {
             try? fm.removeItem(at:directory)
