@@ -1,5 +1,6 @@
-# DockNest 1.0.0 · Personal test build
+# DockNest 1.0.0
 
+- Added animated category launchers alongside native folder stacks, per-category animation settings and Open at Login.
 - Added local management of native Dock folders with Finder aliases.
 - Added starter groups, application discovery, multiple selection, custom artwork, and folder setup instructions.
 - Added local backups, recovery and cleanup.

@@ -1,25 +1,54 @@
-# DockNest 1.0.0
+# DockNest
 
-A personal build for Apple silicon Macs running macOS 13 or later. Each Mac has its own library. No sign-in, syncing or background helper.
+Group related apps behind one icon in your Mac’s Dock. Click **Agents**, for example, to open a grid of your AI tools. You choose what to pin. DockNest leaves your existing Dock items and original apps in place.
+
+**[Download DockNest 1.0.0 for Mac (DMG)](https://github.com/farcrewrazi/docknest/releases/download/v1.0.0/DockNest-1.0.0.dmg)** · [ZIP, checksums and release notes](https://github.com/farcrewrazi/docknest/releases/tag/v1.0.0)
+
+Requires **Apple silicon (M1 or newer)** and **macOS 13 Ventura or later**. Each Mac has its own library. No account, sync or background helper.
+
+![The Agents launcher opens a grid of six apps above its icon in the macOS Dock](docs/images/launcher.png)
 
 ## Install
 
-1. Open DockNest-1.0.0.dmg and drag DockNest to Applications. Alternatively, expand the ZIP and move DockNest.app to Applications.
-2. Eject the image and open the copy in Applications. This build is ad-hoc signed. A Mac receiving it may block launch because it has no verified developer identity or notarization. Check the source and provenance before deciding whether to allow it. See [Apple’s guide to opening apps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
-3. Choose starter categories or Start Empty. No changes are made to Dock preferences.
-4. DockNest requests Open at Login on first launch from a local copy. Check Settings for the switch or approve in System Settings → General → Login Items if prompted. Keep the app in its final location.
-5. Select Add to Dock and choose one of the following options.
+1. Open the DMG, drag **DockNest** into **Applications**, then eject the disk image. If you downloaded the ZIP, unzip it and move the app to **Applications**.
+2. Open DockNest from **Applications**. This build is ad-hoc signed and has no Apple notarization, so macOS may block it. Only proceed if you trust the download. See [Apple’s guide to opening apps from unknown developers](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+3. Pick starter categories and click **Create Selected**, or choose **Start Empty**.
 
-**Among apps** — Drag the prepared .app icon between Dock apps or use Show App in Finder. Test Launcher opens the actual grid. Clicking opens an animated app grid. Replace shortcuts from the earlier Finder version once. Use Manage → Edit Category → Animation to preview and save Spring (default), Ripple, Rise or Fade independently for each category. The grid reads changes on its next launch. Reduce Motion uses Fade. Click outside or press Escape to dismiss. Each export captures the current name and icon. Replace the pin after artwork changes. Remove obsolete shortcut bundles from ~/Library/Application Support/DockNest/Shortcuts when no longer needed.
+DockNest requests permission to open at login on first launch from a local copy. To change this, go to **Settings → Open DockNest at login**.
 
-**Alongside Downloads** — Choose Native folder stack → Show Folder in Finder and drag the category folder to the folders section. Control-click the Dock item, choose Display as Folder to show its artwork and View content as Grid for a native stack. If existing artwork is missing, use Settings → Repair Aliases and re-add the folder if necessary. Both options work after quitting DockNest.
+## Pin your first category
 
-## Personalize
+1. Click **New Category** (⌘N), name it and save it. You can also open a starter category.
+2. Drag apps from Finder or **All Apps** onto the category in the sidebar. To add several at once, Command-click them in **All Apps** and choose **Add Selected**.
+3. Click **Add to Dock** and choose where you want the icon. **You make the final drag** in either case.
 
-Use Command-N to create a category. Drag apps onto a category from Finder or All Apps. For multiple selections use Command-click and Add Selected. Add Apps lets you browse external drives. Use Manage to rename, duplicate, change artwork or remove a category. Mosaic shows up to four apps. Symbol supports color and a searchable selection of symbols. Custom accepts PNG or ICNS.
+| Where you want it | What to drag | What opens |
+| --- | --- | --- |
+| Between apps, on the Finder side of the divider | Drag the prepared icon directly from the setup window, or click **Show App in Finder** and drag the exported app. | An animated grid. Try **Test Launcher** first. Click outside or press Esc to close it. |
+| Beside Downloads, near Trash | Expand **Native folder stack**, click **Show Folder in Finder** and drag the folder to the Dock. | A macOS stack of Finder aliases. Control-click the pin and choose **Display as → Folder** and **View content as → Grid**. |
 
-## Recovery and removal
+## Customize a category
 
-Connect any external drives before using Settings → Repair Aliases. For apps with multiple copies, add the preferred copy again. The app identifies duplicates by bundle identifier. If a Dock shortcut stops working after a rename or restore, drag the old shortcut out and add the folder again. Choose Settings → Restore Backup to replace all categories with a prior configuration. The five most recent saves are retained locally.
+Open **Manage → Edit Category** to change its name, icon or animation.
 
-Use Settings → Remove All Categories to clean up generated aliases. Drag obsolete shortcuts out of the Dock. Quit DockNest and move the app to Trash. Inspect ~/Library/Application Support/DockNest in Finder before removing remaining data. It contains configuration, backups, and any personal files left inside category folders. Keep anything you need.
+- **Mosaic** shows up to four app icons. **Symbol** lets you pick a symbol and color. **Custom** accepts PNG or ICNS artwork.
+- **Animation** lets you preview Spring, Ripple, Rise or Fade. The launcher picks up changes the next time it opens. Reduce Motion uses Fade.
+- After changing a name or artwork, drag the old pin out of the Dock and use **Add to Dock** again to refresh it.
+
+## Troubleshooting
+
+- **An app is missing.** Reconnect external drives, then choose **Settings → Repair Aliases**. If you have multiple copies of an app, add your preferred copy again using **Add Apps**.
+- **A shortcut opens a fan instead of the animated grid.** Remove the folder pin and drag the exported app between Dock apps.
+- **You deleted a category by mistake.** **Settings → Restore Backup** replaces your entire library with one of the last five saved configurations. Pin any restored folders again.
+
+## Uninstall
+
+Turn off **Open DockNest at login** and choose **Settings → Remove All Categories** to clean up generated aliases. Drag your pins out of the Dock, quit DockNest and move it to Trash.
+
+In Finder, press ⇧⌘G and enter `~/Library/Application Support/DockNest`. Check for personal files before deleting leftover folders, backups or exported launchers in `Shortcuts`.
+
+## Build and testing
+
+Run `./build.sh` on an Apple silicon Mac to build and test the app and create the DMG and ZIP in `dist/`. See [build requirements](BUILD.md) and [version history](CHANGELOG.md).
+
+Launch was tested on macOS 26.6.2. Installation from a mounted DMG, launching from pinned items after quitting DockNest, older macOS versions and a second Mac still need testing. [Report an issue](https://github.com/farcrewrazi/docknest/issues) with your macOS version and the steps to reproduce it.
