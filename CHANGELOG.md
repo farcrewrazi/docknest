@@ -1,3 +1,18 @@
+# DockNest 1.0.4
+
+- Fixed a jump back to the original slot when releasing an app after dragging it in Manual mode.
+
+# DockNest 1.0.3
+
+- Moved sorting into the category toolbar. Manual mode now opens a gap as you drag and saves on drop.
+- Clear a category search to reorder the full grid.
+
+# DockNest 1.0.2
+
+- Added Arrange Apps to each category. Drag or click two apps to swap positions in the animated launcher.
+- Added automatic name sorting in both directions. Switching back to Manual restores the saved layout.
+- New apps appear at the end of the manual layout. Adding an existing app again preserves its position.
+
 # DockNest 1.0.1
 
 - Switched DMG packaging to APFS and added strict verification and shortcut tests on a temporary installation from each mounted image.

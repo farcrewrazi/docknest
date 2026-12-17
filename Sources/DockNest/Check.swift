@@ -5,6 +5,48 @@ func check() throws {
     let s=Store(root:root)
     let apps=Item.scan()
     guard let a=apps.first(where:{$0.name=="Notes"}) else{throw Failure("Notes missing")}
+    precondition(LauncherGrid.columnCount(8) == 3)
+    let grid = AppGridLayout(width: 600, count: 8)
+    precondition(grid.destination(grid.center(9)) == 7)
+    precondition(grid.destination(CGPoint(x: -1, y: 40)) == nil)
+    for source in 0..<8 {
+        for target in 0..<8 {
+            precondition(grid.destination(grid.center(target)) == target)
+            let delta = CGSize(width: grid.center(target).x - grid.center(source).x,
+                               height: grid.center(target).y - grid.center(source).y)
+            precondition(grid.position(source, translation: delta) == grid.position(target, translation: nil))
+            var expected = Array(0..<8)
+            expected.insert(expected.remove(at: source), at: target)
+            for index in 0..<8 where index != source {
+                precondition(expected[grid.slot(index, from: source, to: target)] == index)
+            }
+        }
+    }
+    var fixtures = ["Zulu", "Alpha", "Beta"].map { name -> Item in
+        var item = a
+        item.id = name
+        item.name = name
+        return item
+    }
+    var layout = Group(name: "Layout", apps: Array(fixtures.prefix(2)))
+    precondition(layout.moveApp("Alpha", to: 0))
+    layout.arrange(.descending)
+    precondition(layout.apps.map(\.name) == ["Zulu", "Alpha"])
+    layout.apps.append(fixtures.removeLast())
+    layout.arrange(.descending)
+    precondition(layout.apps.map(\.name) == ["Zulu", "Beta", "Alpha"])
+    layout.arrange(.ascending)
+    let data = try JSONEncoder().encode(layout)
+    layout = try JSONDecoder().decode(Group.self, from: data)
+    precondition(layout.apps.map(\.name) == ["Alpha", "Beta", "Zulu"])
+    layout.arrange(.manual)
+    precondition(layout.apps.map(\.name) == ["Alpha", "Zulu", "Beta"])
+    precondition(layout.moveApp("Alpha", to: 2))
+    precondition(layout.apps.map(\.name) == ["Zulu", "Beta", "Alpha"])
+    precondition(layout.moveApp("Alpha", to: 0))
+    precondition(layout.apps.map(\.name) == ["Alpha", "Zulu", "Beta"])
+    layout.arrange(.ascending)
+    precondition(!layout.moveApp("Alpha", to: 2))
     var g=Group(name:"Work ✨",apps:[a,a])
     precondition((try? Config(groups:[g,g]).validate())==nil)
     precondition((try? Config(groups:[Group(name:"../test")]).validate())==nil)
@@ -73,5 +115,5 @@ func check() throws {
     _=try s.save(Config(),old:c)
     let left=try fm.contentsOfDirectory(atPath:s.folder(g).path)
     guard left.contains("mine.txt"),!left.contains(a.name) else{throw Failure("Cleanup: "+left.description)}
-    print("Passed: catalog (\(apps.count)), validation, alias resolution, deduplication, rename, backups, ownership and cleanup")
+    print("Passed: catalog (\(apps.count)), validation, app ordering, alias resolution, deduplication, rename, backups, ownership and cleanup")
 }

@@ -76,21 +76,20 @@ struct Home:View{
                 Button("Add to Dock…"){m.guide=g}.disabled(m.saving).primaryAction()
                 Menu("Manage"){actions(g)}.fixedSize()
             }
-            HStack{TextField("Search this category",text:$search);Button("Add Apps…"){m.choose(g)}}
+            HStack{TextField("Search this category",text:$search)
+                Picker("Sort by", selection: Binding(get: { g.order ?? .manual }, set: { mode in
+                    var copy = g
+                    copy.arrange(mode)
+                    m.update(copy)
+                })) {
+                    ForEach(Group.Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.menu).fixedSize()
+                Button("Add Apps…"){m.choose(g)}}
             if g.apps.isEmpty{
                 Button("Choose apps or drop them here"){m.choose(g)}.frame(maxWidth:.infinity,maxHeight:.infinity).background(.thinMaterial,in:RoundedRectangle(cornerRadius:18))
             }else{
-                ScrollView{LazyVGrid(columns:[GridItem(.adaptive(minimum:110))],spacing:20){
-                    ForEach(filtered(g.apps)){a in
-                        VStack{
-                            Button{if a.available{ws.open(a.url)}else{m.problem="App unavailable. Reconnect its drive or use Repair in Settings."}}label:{
-                                VStack{Image(nsImage:appIcon(a.path)).resizable().frame(width:64,height:64);Text(a.name).lineLimit(2)}
-                            }.buttonStyle(.plain)
-                            AvailabilityLabel(item:a)
-                            Button("Remove"){var copy=g;copy.apps.removeAll{$0.id==a.id};m.update(copy)}.buttonStyle(.link).font(.caption).accessibilityLabel("Remove "+a.name)
-                        }.help(a.path)
-                    }
-                }}
+                CategoryGrid(group: g, items: filtered(g.apps), searching: !search.isEmpty, library: m)
+                    .id(g.id)
             }
         }.acceptsApps(g,m)
     }
@@ -119,7 +118,7 @@ extension View{
     }
 }
 
-private struct AvailabilityLabel: View {
+struct AvailabilityLabel: View {
     let item: Item
     @State private var missing = false
     var body: some View {

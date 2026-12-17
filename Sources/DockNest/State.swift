@@ -69,7 +69,9 @@ class Library:ObservableObject{
             }
         }
     }
-    func update(_ g:Group){
+    func update(_ group:Group){
+        var g = group
+        if let mode = g.order { g.arrange(mode) }
         var all=config.groups
         if let i=all.firstIndex(where:{$0.id==g.id}){all[i]=g}else{all.append(g)}
         if commit(all){selection=g.id.uuidString;editing=nil}
@@ -77,7 +79,9 @@ class Library:ObservableObject{
     func add(_ items:[Item],to group:Group){
         guard var g=config.groups.first(where:{$0.id==group.id}) else{return}
         guard !items.isEmpty else{problem="Select application bundles (.app).";return}
-        g.apps=Item.unique(items+g.apps.filter{old in !items.contains{$0.id==old.id}})
+        let incoming = Item.unique(items)
+        let replacements = Dictionary(uniqueKeysWithValues: incoming.map { ($0.id, $0) })
+        g.apps = Item.unique(g.apps.map { replacements[$0.id] ?? $0 } + incoming)
         update(g)
     }
     func choose(_ g:Group){

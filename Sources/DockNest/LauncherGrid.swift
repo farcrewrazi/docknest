@@ -19,7 +19,8 @@ struct LauncherGrid: View {
     @State private var hovered: String?
     @State private var missing: String?
 
-    var columns: Int { min(5, max(3, Int(ceil(sqrt(Double(items.count)))))) }
+    static func columnCount(_ count: Int) -> Int { min(5, max(3, Int(ceil(sqrt(Double(count)))))) }
+    var columns: Int { Self.columnCount(items.count) }
     var rows: Int { min(4, max(1, (items.count + columns - 1) / columns)) }
     var size: CGSize { CGSize(width: columns * 92 + 40, height: rows * 98 + 80) }
     var effect: LaunchMotion { reduce ? .fade : motion }

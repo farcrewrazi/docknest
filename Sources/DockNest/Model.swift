@@ -43,6 +43,33 @@ struct Group: Codable,Identifiable, Equatable {
     var art:Data?
     var motion: LaunchMotion?
     var apps=[Item]()
+    enum Order: String, Codable, CaseIterable {
+        case manual = "Manual", ascending = "Name A–Z", descending = "Name Z–A"
+    }
+    var order: Order?
+    private(set) var manualIDs: [String]?
+
+    mutating func arrange(_ mode: Order) {
+        if let ids = manualIDs {
+            let ranks = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+            apps.sort { ranks[$0.id, default: Int.max] < ranks[$1.id, default: Int.max] }
+        }
+        order = mode
+        manualIDs = mode == .manual ? nil : apps.map(\.id)
+        if mode != .manual {
+            apps.sort {
+                $0.name.localizedStandardCompare($1.name) == (mode == .ascending ? .orderedAscending : .orderedDescending)
+            }
+        }
+    }
+
+    mutating func moveApp(_ source: String, to index: Int) -> Bool {
+        guard (order ?? .manual) == .manual, apps.indices.contains(index),
+              let from = apps.firstIndex(where: { $0.id == source }), from != index else { return false }
+        let item = apps.remove(at: from)
+        apps.insert(item, at: index)
+        return true
+    }
 }
 struct Config:Codable {
     var version=1
@@ -91,6 +118,7 @@ struct Store{
         for i in c.groups.indices{
             if !repair && previous[c.groups[i].id] == c.groups[i] { continue }
             c.groups[i].apps=Item.unique(repair ? c.groups[i].apps.map{$0.resolved()} : c.groups[i].apps)
+            if let mode = c.groups[i].order { c.groups[i].arrange(mode) }
             let g=c.groups[i],d=folder(g)
             if fm.fileExists(atPath:d.path) && !owns(d,g){throw Failure("Folder already exists. Choose another name for "+g.name)}
         }

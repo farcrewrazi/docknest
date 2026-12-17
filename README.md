@@ -29,6 +29,10 @@ DockNest requests permission to open at login on first launch from a local copy.
 
 ## Customize a category
 
+Use **Sort by** beside the category search field. Choose **Manual**, clear any search and drag an app to its new position. Nearby apps move aside to show where it will land. Drop to save automatically. Choose **Name A–Z** or **Name Z–A** to sort new apps automatically. Switching back to **Manual** restores your layout with new apps at the end.
+
+Reopen the animated launcher to see the saved order. For native folder stacks, use the Dock pin’s own **Sort by** menu.
+
 Open **Manage → Edit Category** to change its name, icon or animation.
 
 - **Mosaic** shows up to four app icons. **Symbol** lets you pick a symbol and color. **Custom** accepts PNG or ICNS artwork.
